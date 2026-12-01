@@ -3,496 +3,224 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MTLD by Year and Political Leaning Against V-Dem Indices</title>
+<title>MTLD and V-Dem Indices Over Time</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.32.0/plotly.min.js"></script>
 <style>
-  :root {
-    --border: #d9d9d9;
-    --bg: #fafafa;
-  }
-  body {
-    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    margin: 24px;
-    color: #222;
-  }
-  h1 {
-    font-size: 1.25rem;
-    margin-bottom: 4px;
-  }
-  .subtitle {
-    color: #666;
-    margin-top: 0;
-    margin-bottom: 20px;
-    font-size: 0.9rem;
-  }
-  .panel {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    border-radius: 8px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
-  }
-  .panel h3 {
-    margin: 0 0 8px 0;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #555;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 6px 14px;
-  }
-  .grid.vdem {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  }
-  label.chk {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.9rem;
-    cursor: pointer;
-  }
-  .swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    flex-shrink: 0;
-  }
-  .toggles {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 22px;
-    align-items: center;
-  }
-  .toggle-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .toggle-group span.label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #444;
-  }
-  .sliders-row{
-    flex-basis: 100%;  /* forces it onto its own line no matter the width */
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-  }
-  .btn-row {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-  .btn-row button {
-    border: none;
-    background: #fff;
-    padding: 6px 12px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    border-right: 1px solid var(--border);
-  }
+  :root { --border: #d9d9d9; --bg: #fafafa; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 24px; color: #222; }
+  h1 { font-size: 1.25rem; margin-bottom: 4px; }
+  .subtitle { color: #666; margin-top: 0; margin-bottom: 20px; font-size: 0.9rem; }
+  .panel { border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .panel h3 { margin: 0 0 8px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: #555; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+  .toggle-group { display: flex; align-items: center; gap: 8px; }
+  .toggle-group span.label { font-size: 0.85rem; font-weight: 600; color: #444; }
+  .btn-row { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .btn-row button { border: none; background: #fff; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; border-right: 1px solid var(--border); }
   .btn-row button:last-child { border-right: none; }
-  .btn-row button.active { 
-    background: #2b6cb0; 
-    color: #fff; 
-    border-color: #2b6cb0; 
-  }
-  .btn-row button:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-  .slider-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.85rem;
-  }
-  .slider-group input[type=range] {
-    width: 160px;
-  }
-  .slider-group input[type=range]:disabled {
-    opacity: 0.4;
-  }
-  #plot {
-    width: 100%;
-    height: 620px;
-  }
-  #empty-msg {
-    color: #888;
-    font-style: italic;
-    padding: 40px 0;
-    text-align: center;
-    display: none;
-  }
+  .btn-row button.active { background: #2b6cb0; color: #fff; }
+  .group-disabled { opacity: 0.4; pointer-events: none; }
+  .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 12px; }
+  .checkbox-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; cursor: pointer; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  #plot { width: 100%; height: 850px; max-width: 1500px; }
+  #empty-msg { color: #888; font-style: italic; padding: 40px 0; text-align: center; display: none; }
+  #description { max-width: 900px; }
+  #description h4 { margin-bottom: 4px; }
 </style>
 </head>
 <body>
 
-<h1>MTLD by Year and Political Leaning Against V-Dem Indices</h1>
-<p class="subtitle">Lexical diversity (MTLD) of Italian Prime Ministers cross-compared with V-Dem democracy indices. Time period: 1945-2025</p>
+<h1>Lexical Diversity (MTLD) and V-Dem Indices of Italian Democracy</h1>
+<p class="subtitle">MTLD of Prime Ministers' speeches by political leaning, with V-Dem democracy indices for Italy overlaid on a secondary axis.</p>
 
 <div class="panel">
-  <h3>Political groups</h3>
-  <div class="grid" id="group-grid"></div>
+  <h3>Political leaning</h3>
+  <div class="checkbox-grid" id="group-grid"></div>
 </div>
 
 <div class="panel">
   <h3>V-Dem indices (Italy)</h3>
-  <div class="grid vdem" id="vdem-grid"></div>
+  <div class="checkbox-grid" id="vdem-grid"></div>
 </div>
 
 <div class="panel toggles">
-  <div class="toggle-group">
-    <span class="label">Chart Type</span>
-  <div class="btn-row" id="chart-toggle"></div>
-  </div>
-  <div class="toggle-group">
-    <span class="label">Aggregators</span>
-    <div class="btn-row" id="stat-toggle"></div>
-  </div>
-  <div class="toggle-group">
-    <span class="label">Line Mode</span>
-    <div class="btn-row" id="mode-toggle"></div>
-  </div>
-  <div class = "sliders-row">
-    <div class="slider-group">
-      <span class="label">Smoothing</span>
-      <input type="range" id="smooth-slider" min="1" max="15" step="1" value="5" disabled>
-      <span id="smooth-val">5</span>
-    </div>
-    <div class="slider-group">
-      <span class="label">Trend splines steps</span>
-      <input type="range" id="trend-slider" min="0" max="50" step="0.5" value="8" disabled>
-      <span id="trend-val">8.0</span>
-    </div>
-  </div>
+  <div class="toggle-group"><span class="label">Chart</span><div class="btn-row" id="chart-toggle"></div></div>
+  <div class="toggle-group"><span class="label">Stat</span><div class="btn-row" id="stat-toggle"></div></div>
+  <div class="toggle-group" id="g-mode"><span class="label">Mode</span><div class="btn-row" id="mode-toggle"></div></div>
+  <div class="toggle-group" id="g-period"><span class="label">Period</span><div class="btn-row" id="period-toggle"></div></div>
+  <div class="toggle-group" id="g-smooth"><span class="label">Smoothing</span>
+    <input type="range" id="smooth" min="1" max="15" step="1" value="5"><span id="smooth-val">5</span></div>
+  <label class="checkbox-item" id="g-size"><input type="checkbox" id="size"> Scale dots by speech count</label>
 </div>
 
 <div id="plot"></div>
 <div id="empty-msg">Select at least one group or V-Dem index.</div>
 
 <script>
-const GROUP_COLORS = {
-  "Combined": "#7f7f7f",
-  "Left (CL/L)": "#d62728",
-  "Right (CR/R)": "#1f77b4",
-  "Center (C)": "#2ca02c",
-};
+const state = { chart: "Box", stat: "Median", mode: "Exact", period: 5, groups: new Set(["Combined"]), vdem: new Set() };
+let DATA = null, YMIN, YMAX;
+const $ = id => document.getElementById(id);
 
-const VDEM_COLORS = {
-  "Electoral democracy": "#9467bd",
-  "Liberal democracy": "#8c564b",
-  "Participatory democracy": "#e377c2",
-  "Elections quality": "#17becf",
-  "Fairness of law and individual liberties": "#bcbd22",
-  "Scrutiny of executives": "#ff7f0e",
-};
-
-let DATA = null;
-
-const state = {
-  groups: new Set(["Combined"]),
-  vdem: new Set(),
-  stat: "Median",
-  mode: "Smoothed",
-  chart: "Line",
-  smoothWindow: 5,
-  trendS: 8,
-};
-
-function nearestFromGrid(value, gridValues) {
-  let best = gridValues[0], bestDiff = Infinity;
-  for (const v of gridValues) {
-    const diff = Math.abs(v - value);
-    if (diff < bestDiff) { bestDiff = diff; best = v; }
-  }
-  return best;
+function darken(hex, f = 0.6) {
+  const n = parseInt(hex.slice(1), 16);
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.floor(c * f).toString(16).padStart(2, "0")).join("");
 }
 
-function seriesFor(group, stat) {
-  if (state.mode === "Smoothed") {
-    const w = nearestFromGrid(state.smoothWindow, DATA.smooth_windows);
-    return DATA.smoothed[group][stat][String(w)];
-  }
-  if (state.mode === "Trend") {
-    const s = nearestFromGrid(state.trendS, DATA.trend_s_values);
-    return DATA.trend[group][stat][s.toFixed(1)];
-  }
-  return DATA.exact[group][stat];
+// ---------- period bins (anchored at YEAR_MIN; a short trailing stub merges into the previous bin) ----------
+function starts(p) {
+  const s = []; for (let y = YMIN; y <= YMAX; y += p) s.push(y);
+  if (s.length > 1 && YMAX - s[s.length - 1] + 1 < p) s.pop();
+  return s;
 }
+function periodStart(year, st) { let r = st[0]; st.forEach(v => { if (v <= year) r = v; }); return r; }
+function periodLabel(i, st) { return `${st[i]}-${i + 1 < st.length ? st[i + 1] - 1 : YMAX}`; }
 
-function buildTraces() {
-  const traces = [];
-  const groups = DATA.groups.filter(g => state.groups.has(g));
-
-  for (const g of groups) {
-    const y = seriesFor(g, state.stat);
-    if (state.chart === "Bar") {
-      traces.push({
-        x: DATA.years,
-        y: y,
-        type: "bar",
-        name: g,
-        marker: { color: GROUP_COLORS[g] },
-      });
-    } else {
-      const isCurve = state.mode === "Smoothed" || state.mode === "Trend";
-      traces.push({
-        x: DATA.years,
-        y: y,
-        type: "scatter",
-        mode: isCurve ? "lines" : "lines+markers",
-        name: g,
-        line: {
-          color: GROUP_COLORS[g],
-          width: 2.5,
-          shape: state.mode === "Smoothed" ? "spline" : "linear",
-        },
-        marker: { color: GROUP_COLORS[g], size: 5 },
-        connectgaps: true,
-      });
+function smooth(arr, w) {                       // centered gaussian rolling mean (std = w/3), min_periods = 1
+  if (w <= 1) return arr;
+  const std = w / 3, half = Math.floor(w / 2);
+  return arr.map((_, i) => {
+    let sum = 0, ws = 0;
+    for (let k = 0; k < w; k++) {
+      const j = i + k - half;
+      if (j < 0 || j >= arr.length || arr[j] === null) continue;
+      const wt = Math.exp(-0.5 * ((k - (w - 1) / 2) / std) ** 2);
+      sum += wt * arr[j]; ws += wt;
     }
-  }
-
-  const vdemVars = DATA.vdem_vars.filter(v => state.vdem.has(v));
-  for (const v of vdemVars) {
-    traces.push({
-      x: DATA.years,
-      y: DATA.vdem[v],
-      type: "scatter",
-      mode: "lines",
-      name: v,
-      line: { color: VDEM_COLORS[v], width: 2, dash: "dot" },
-      yaxis: "y2",
-      connectgaps: true,
-    });
-  }
-
-  return traces;
+    return ws ? sum / ws : null;
+  });
 }
 
+// ---------- plot ----------
 function redraw() {
-  const plotDiv = document.getElementById("plot");
-  const emptyMsg = document.getElementById("empty-msg");
+  const { chart, stat, mode } = state, isBox = chart === "Box", isBar = chart === "Bar";
+  $("g-mode").classList.toggle("group-disabled", chart !== "Line");
+  $("g-period").classList.toggle("group-disabled", !isBox);
+  $("g-smooth").classList.toggle("group-disabled", !(chart === "Line" && mode === "Smoothed"));
+  $("g-size").classList.toggle("group-disabled", !(chart === "Line" && mode === "Exact"));
 
-  if (state.groups.size === 0 && state.vdem.size === 0) {
-    Plotly.purge(plotDiv);
-    plotDiv.style.display = "none";
-    emptyMsg.style.display = "block";
-    return;
-  }
-  plotDiv.style.display = "block";
-  emptyMsg.style.display = "none";
+  const groups = Object.keys(DATA.groups).filter(g => state.groups.has(g));
+  const vdems = Object.keys(DATA.vdem).filter(v => state.vdem.has(v));
+  if (!groups.length && !vdems.length) { Plotly.purge($("plot")); $("plot").style.display = "none"; $("empty-msg").style.display = "block"; return; }
+  $("plot").style.display = "block"; $("empty-msg").style.display = "none";
 
-  const traces = buildTraces();
-
-  const layout = {
-    xaxis: { title: "Year", range: [DATA.year_min, DATA.year_max], dtick: 5 },
-    yaxis: { title: `${state.stat} MTLD` },
-    yaxis2: {
-      title: "V-Dem index (0–1)",
-      overlaying: "y",
-      side: "right",
-      range: [0, 1],
-      showgrid: false,
-    },
-    template: "plotly_white",
-    autosize: true,
-    height: 600,
-    margin: { t: 40 },
+  const traces = [], layout = {
+    yaxis: { title: `${stat} MTLD` },
+    yaxis2: { title: "V-Dem index (0–1)", overlaying: "y", side: "right", range: [0, 1], showgrid: false },
+    template: "plotly_white", autosize: true, height: 850, margin: { t: 60 },
     legend: { orientation: "h", yanchor: "bottom", y: 1.02, xanchor: "right", x: 1 },
-    barmode: "group",
+    barmode: "group", boxmode: "group",
   };
+  let st = null;
 
-  Plotly.react(plotDiv, traces, layout, {
-    responsive: true,
-    toImageButtonOptions: {
-      filename: "mtld_vdem",          // downloaded file will be "mtld_comparison.png"
-      format: "png",                  // also: "svg", "jpeg", "webp"
-      scale: 2,                       // optional — 2x resolution for a crisper export
-    },
-  });
-}
-
-// ---------- UI construction ----------
-function makeCheckbox(container, key, colorMap, selectedSet, gridClass) {
-  const label = document.createElement("label");
-  label.className = "chk";
-
-  const swatch = document.createElement("span");
-  swatch.className = "swatch";
-  if (colorMap) swatch.style.background = colorMap[key];
-  else swatch.style.visibility = "hidden";
-
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = selectedSet.has(key);
-  input.addEventListener("change", () => {
-    if (input.checked) selectedSet.add(key); else selectedSet.delete(key);
-    redraw();
-  });
-
-  const text = document.createElement("span");
-  text.textContent = key;
-
-  label.appendChild(input);
-  label.appendChild(swatch);
-  label.appendChild(text);
-  container.appendChild(label);
-}
-
-function makeToggle(containerId, options, current, onChange, disabledCheck) {
-  const container = document.getElementById(containerId);
-  container.innerHTML = "";
-  const buttons = {};
-  options.forEach(opt => {
-    const btn = document.createElement("button");
-    btn.textContent = opt;
-    btn.className = opt === current.value ? "active" : "";
-    btn.addEventListener("click", () => {
-      if (btn.disabled) return;
-      current.value = opt;
-      Object.values(buttons).forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      onChange(opt);
+  if (isBox) {
+    st = starts(state.period);
+    const sp = DATA.speeches, cnt = {}, inRange = i => sp.year[i] >= YMIN && sp.year[i] <= YMAX;
+    sp.year.forEach((y, i) => { if (inRange(i)) { const s = periodStart(y, st); cnt[s] = (cnt[s] || 0) + 1; } });
+    const labels = st.map((s, i) => `${periodLabel(i, st)}<br>n=${cnt[s] || 0}`);
+    const labelOf = Object.fromEntries(st.map((s, i) => [s, labels[i]]));
+    groups.forEach(g => {
+      const { color, leanings } = DATA.groups[g], x = [], y = [];
+      sp.year.forEach((yr, i) => {
+        if (sp.mtld[i] === null || !inRange(i) || (leanings && !leanings.includes(sp.leaning[i]))) return;
+        x.push(labelOf[periodStart(yr, st)]); y.push(sp.mtld[i]);
+      });
+      traces.push({ type: "box", x, y, name: g, legendgroup: g, fillcolor: color, boxpoints: "outliers",
+                    line: { color: darken(color) }, marker: { color: darken(color), size: 4 } });
     });
-    buttons[opt] = btn;
-    container.appendChild(btn);
-  });
-  return buttons;
-}
-function init() {
-  // select all vdem vars by default
-  DATA.vdem_vars.forEach(v => state.vdem.add(v));
-
-  const groupGrid = document.getElementById("group-grid");
-  DATA.groups.forEach(g => makeCheckbox(groupGrid, g, GROUP_COLORS, state.groups));
-
-  const vdemGrid = document.getElementById("vdem-grid");
-  DATA.vdem_vars.forEach(v => makeCheckbox(vdemGrid, v, VDEM_COLORS, state.vdem));
-
-  const statRef = { value: state.stat };
-  makeToggle("stat-toggle", DATA.stats, statRef, val => {
-    state.stat = val;
-    redraw();
-  });
-
-  const modeRef = { value: state.mode };
-  const smoothSlider = document.getElementById("smooth-slider");
-  const trendSlider = document.getElementById("trend-slider");
-  const chartRef = { value: state.chart };
-
-  const modeButtons = makeToggle("mode-toggle", ["Exact", "Smoothed", "Trend"], modeRef, val => {
-    state.mode = val;
-    smoothSlider.disabled = (val !== "Smoothed");
-    trendSlider.disabled = (val !== "Trend");
-    redraw();
-  });
-
-  // sync slider disabled states with the initial mode
-  smoothSlider.disabled = (state.mode !== "Smoothed");
-  trendSlider.disabled = (state.mode !== "Trend");
-
-  function setModeLocked(locked) {
-    Object.values(modeButtons).forEach(b => b.disabled = locked);
+    layout.xaxis = { title: "Period (speech count)", categoryorder: "array", categoryarray: labels, range: [-0.5, st.length - 0.5] };
+    layout.xaxis2 = { overlaying: "x", side: "top", range: [YMIN, YMIN + st.length * state.period], showgrid: false };
+  } else {
+    groups.forEach(g => {
+      const { color } = DATA.groups[g];
+      let y = DATA.yearly[stat][g];
+      if (isBar) {
+        traces.push({ type: "bar", x: DATA.years, y, name: g, marker: { color } });
+        return;
+      }
+      const smoothed = mode === "Smoothed";
+      if (smoothed) y = smooth(y, +$("smooth").value);
+      const counts = DATA.counts[g], sq = counts.map(Math.sqrt), mx = Math.max(...sq);
+      const size = !smoothed && $("size").checked && mx > 0 ? sq.map(v => 2 + v / mx * 14) : 5;
+      traces.push({ type: "scatter", mode: smoothed ? "lines" : "lines+markers", x: DATA.years, y, name: g, legendgroup: g,
+                    line: { color, width: 2.5, shape: smoothed ? "spline" : "linear" }, marker: { color, size }, connectgaps: true,
+                    customdata: counts,
+                    hovertemplate: smoothed ? "Year: %{x}<br>MTLD: %{y:.2f}<extra>%{fullData.name}</extra>"
+                                            : "Year: %{x}<br>MTLD: %{y:.2f}<br>Speeches: %{customdata}<extra>%{fullData.name}</extra>" });
+    });
+    layout.xaxis = { title: "Year", ...(isBar ? {} : { range: [YMIN, YMAX], dtick: 5 }) };
   }
 
-  makeToggle("chart-toggle", ["Line", "Bar"], chartRef, val => {
-    state.chart = val;
-    if (val === "Bar") {
-      if (modeRef.value !== "Exact") {
-        modeRef.value = "Exact";
-        state.mode = "Exact";
-        Object.entries(modeButtons).forEach(([opt, b]) => b.classList.toggle("active", opt === "Exact"));
-        smoothSlider.disabled = true;
-        trendSlider.disabled = true;
-      }
-      setModeLocked(true);
-    } else {
-      setModeLocked(false);
-    }
-    redraw();
+  vdems.forEach(v => {
+    const t = { type: "scatter", mode: "lines", x: DATA.years, y: DATA.vdem[v].values, name: v, connectgaps: true,
+                line: { color: DATA.vdem[v].color, width: 2, dash: "dot" }, yaxis: "y2" };
+    if (isBox) t.xaxis = "x2";                  // box x-axis is categorical, so V-Dem gets its own year axis on top
+    traces.push(t);
   });
 
-  smoothSlider.addEventListener("input", () => {
-    state.smoothWindow = Number(smoothSlider.value);
-    document.getElementById("smooth-val").textContent = state.smoothWindow;
-    redraw();
-  });
+  Plotly.react($("plot"), traces, layout, { responsive: true, toImageButtonOptions: { filename: "mtld_vdem", format: "png", scale: 3 } });
+}
 
-  trendSlider.addEventListener("input", () => {
-    state.trendS = Number(trendSlider.value);
-    document.getElementById("trend-val").textContent = state.trendS.toFixed(1);
-    redraw();
+// ---------- controls ----------
+function makeToggle(id, options, current, onChange) {
+  const c = $(id); c.innerHTML = "";
+  options.forEach(([label, val]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = val === current ? "active" : "";
+    b.onclick = () => { [...c.children].forEach(x => x.classList.remove("active")); b.classList.add("active"); onChange(val); };
+    c.appendChild(b);
   });
+}
 
+function buildChecks(gridId, items, set, colorOf) {
+  const grid = $(gridId);
+  items.forEach(k => {
+    const l = document.createElement("label"); l.className = "checkbox-item";
+    l.innerHTML = `<input type="checkbox"${set.has(k) ? " checked" : ""}><span class="swatch" style="background:${colorOf(k)}"></span><span></span>`;
+    l.lastChild.textContent = k;
+    l.querySelector("input").onchange = e => { e.target.checked ? set.add(k) : set.delete(k); redraw(); };
+    grid.appendChild(l);
+  });
+}
+
+function init() {
+  YMIN = DATA.years[0]; YMAX = DATA.years[DATA.years.length - 1];
+  Object.keys(DATA.vdem).forEach(v => state.vdem.add(v));      // default: all V-Dem indices checked
+  buildChecks("group-grid", Object.keys(DATA.groups), state.groups, k => DATA.groups[k].color);
+  buildChecks("vdem-grid", Object.keys(DATA.vdem), state.vdem, k => DATA.vdem[k].color);
+  const set = key => v => { state[key] = v; redraw(); };
+  makeToggle("chart-toggle", [["Line", "Line"], ["Bar", "Bar"], ["Box", "Box"]], state.chart, set("chart"));
+  makeToggle("stat-toggle", [["Median", "Median"], ["Average", "Average"]], state.stat, set("stat"));
+  makeToggle("mode-toggle", [["Exact", "Exact"], ["Smoothed", "Smoothed"]], state.mode, set("mode"));
+  makeToggle("period-toggle", [["5 Years", 5], ["10 Years", 10]], state.period, set("period"));   // default: 5-year bins
+  $("smooth").oninput = e => { $("smooth-val").textContent = e.target.value; };
+  $("smooth").onchange = redraw;
+  $("size").onchange = redraw;
   redraw();
 }
 
 fetch("data.json")
   .then(r => r.json())
-  .then(json => {
-    DATA = json;
-    init();
-  })
+  .then(json => { DATA = json; init(); })
   .catch(err => {
-    document.getElementById("plot").innerHTML =
-      "<p style='color:#c0392b'>Could not load data.json — make sure it sits next to index.html and you're serving this over http(s), not file://.</p>";
+    $("plot").innerHTML = "<p style='color:#c0392b'>Could not load data.json — make sure it sits next to index.html and you're serving this over http(s), not file://.</p>";
     console.error(err);
   });
 </script>
 
 <div id="description">
-  <h4>Measure of Textual Lexical Diversity (MTLD)</h4>
-    <p>
-      Lexical diversity is one aspect of 'lexical richness' and refers to the ratio of different unique word stems (types) to the total number of words (tokens). <br>
-      The Measure of Textual Lexical Diversity (MTLD) is computed as the mean length of sequential words in a text that maintains a minimum threshold Type-Token Ratio (TTR) score. Compared to TTR is agnostic to text length. 
-    </p>
-    <p>
-      The metric shows how rich, how varied, a text's vocabulary is. 
-    </p>
-
-  <h5>Political Groups</h5>
-    <p>
-      All PMs' MTLD values are aggregated in three political areas: <i>left</i> (which aggregates left and center left), <i>right</i> (which aggregates right and center right), and <i>center</i>. Moreover, <i>"Combined"</i> aggregates all of them into one. 
-    </p>
-  
-  <h5>Line Modes</h5>
-    <p>
-      Three modes for the MTLD line chart are available: <i>Exact</i> shows the exact median (or average) for each year. <br>
-      <i>Smoothed</i> applies a certain degree of Gaussian smoothing to help graph readability. The smoothing degree can be chosen via a slider. <br>
-      <i>Trend</i> shows a spline regression, thus trying to "fill-in" the gaps in the data by fitting a non-linear regression on it. With a slider it is possibile to choose the amount of steps (of knots) for the spline regression.
-    </p>
-
-  <h4>V-Dem Indices</h4>
-    <p>
-      The Democracy Indices by V-Dem are democracy indices published by the V-Dem Institute that describe qualities of different democracies. The dataset focuses on both qualitative and quantitative measurements of democracy, and its curated by a team of experts.<br>
-      <i>V-Dem version: 16.</i>
-    </p>
-    <p>
-      In the graph, six indices are extracted:
-      <ul>
-        <li><b>Electoral democracy:</b> measures to what extent is the ideal of electoral democracy in its fullest sense achieved. Aggregates indices such as freedom of association and expression, and cleanness of elections (id: <code>v2x_polyarchy</code>);</li>
-
-        <li><b>Liberal democracy:</b> the liberal principle of democracy emphasizes the importance of protecting individual and minority rights against the tyranny of the state and the tyranny of the majority (id: <code>v2x_libdem</code>);</li>
-
-        <li><b>Participatory democracy:</b> the participatory principle of democracy emphasizes active participation by citizens in all political processes, electoral and non-electoral. Thus, direct rule by citizens scores higher (id: <code>v2x_partipdem</code>);</li>
-
-        <li><b>Elections quality:</b> measures how free and fair the elections are, connoted by an absence of registration fraud, systematic irregularities, government intimidation of the opposition, vote buying, and election violence (id: <code>v2xel_frefair</code>);</li>
-
-        <li><b>Fairness of law and individual liberties:</b> measures to what extent are laws transparent and rigorously enforced and public administration impartial, and to what extent do citizens enjoy access to justice, secure property rights, freedom from forced labor, freedom of movement, physical integrity rights, and freedom of religion (id: <code>v2xcl_rol</code>);</li>
-
-        <li><b>Scrutiny of executives:</b> measures to what extent are the legislature and government agencies ,such as comptroller general, general prosecutor, or ombudsman, capable of questioning, investigating, and exercising oversight over the executive (id: <code>v2xlg_legcon</code>).</li>
-      </ul>
-    </p>
-
-
+  <h4>MTLD and V-Dem</h4>
+  <p>
+    MTLD (Measure of Textual Lexical Diversity) measures how varied a speech's vocabulary is. Speeches are grouped by the
+    political leaning of the Prime Minister (Left = CL/L, Right = CR/R, Center = C), or pooled as Combined.
+    The dotted lines are V-Dem indices for Italy, plotted from 0 to 1 on the right-hand axis.
+  </p>
+  <p>
+    <b>Box</b> shows the distribution of raw per-speech MTLD within each period (5- or 10-year bins from 1945, with the
+    V-Dem years on the top axis). <b>Line</b> and <b>Bar</b> show a yearly <b>Median</b> or <b>Average</b> computed in two
+    steps — first per politician, then across politicians — so each PM counts once per year regardless of how many speeches they gave.
+  </p>
 </div>
+
 </body>
 </html>

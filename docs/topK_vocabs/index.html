@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary by Political Spectrum</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.32.0/plotly.min.js"></script>
+<style>
+  :root { --border: #d9d9d9; --bg: #fafafa; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 24px; color: #222; }
+  h1 { font-size: 1.25rem; margin-bottom: 4px; }
+  .subtitle { color: #666; margin-top: 0; margin-bottom: 20px; font-size: 0.9rem; }
+  .panel { border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .panel h3 { margin: 0 0 8px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: #555; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+  .toggle-group { display: flex; align-items: center; gap: 8px; }
+  .toggle-group span.label { font-size: 0.85rem; font-weight: 600; color: #444; }
+  .btn-row { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .btn-row button { border: none; background: #fff; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; border-right: 1px solid var(--border); }
+  .btn-row button:last-child { border-right: none; }
+  .btn-row button.active { background: #2b6cb0; color: #fff; }
+  #plot { width: 100%; height: 850px; max-width: 1500px; }
+  .hint { color: #888; font-size: 0.85rem; font-style: italic; }
+  .words-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 18px; }
+  .words-col { border-left: 4px solid var(--c); padding-left: 10px; font-size: 0.85rem; }
+  .words-col b { display: block; margin-bottom: 4px; }
+  #description { max-width: 900px; }
+  #description h4 { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Vocabulary of Italian Prime Ministers by Political Spectrum</h1>
+<p class="subtitle">How many of the most frequent words are exclusive to Left, Center or Right Prime Ministers, and how many are shared, per five-year period.</p>
+
+<div class="panel toggles">
+  <div class="toggle-group"><span class="label">Vocab size</span><div class="btn-row" id="topn-toggle"></div></div>
+</div>
+
+<div id="plot"></div>
+
+<div class="panel">
+  <h3 id="words-title">Top words</h3>
+  <p class="hint" id="words-hint">Click a bar to see the most frequent words behind it for that period.</p>
+  <div class="words-grid" id="words-grid"></div>
+</div>
+
+<script>
+const LABELS = { R_only: "Right only", L_only: "Left only", C_only: "Center only", Common: "In common" };
+const state = { option: null, period: null };   // period = index into the current view
+let DATA = null;
+const $ = id => document.getElementById(id);
+
+function showWords() {
+  const rows = DATA.views[state.option], grid = $("words-grid");
+  grid.innerHTML = "";
+  if (state.period === null) { $("words-title").textContent = "Top words"; $("words-hint").style.display = "block"; return; }
+  const r = rows[state.period];
+  $("words-title").textContent = `Top words — ${r.start}-${r.end}`;
+  $("words-hint").style.display = "none";
+  ["R_only", "L_only", "C_only", "Common"].forEach(k => {
+    const col = document.createElement("div");
+    col.className = "words-col";
+    col.style.setProperty("--c", DATA.colors[k]);
+    col.innerHTML = "<b></b><span></span>";
+    col.querySelector("b").textContent = LABELS[k];
+    col.querySelector("span").textContent = r.words[k].join(" ") || "(none)";
+    grid.appendChild(col);
+  });
+}
+
+function redraw() {
+  const rows = DATA.views[state.option], x = rows.map(r => String(r.start));
+  const get = k => rows.map(r => r.counts[k]);
+  const L = get("L_only"), C = get("C_only"), R = get("R_only"), Co = get("Common");
+  const bar = (name, key, y, group, base) => ({ type: "bar", x, y, name, marker: { color: DATA.colors[key] }, offsetgroup: group, base });
+
+  const traces = [
+    bar("Left only", "L_only", L, "exclusive", 0),
+    bar("Center only", "C_only", C, "exclusive", L),
+    bar("Right only", "R_only", R, "exclusive", L.map((v, i) => v + C[i])),
+    bar("Common", "Common", Co, "common"),
+  ];
+  const layout = {
+    title: `Vocabulary by political spectrum (period-pooled, ${state.option})`,
+    xaxis: { title: "Period start year", categoryorder: "array", categoryarray: x },
+    yaxis: { title: "# words" },
+    barmode: "group", template: "plotly_white", autosize: true, height: 850, margin: { t: 60 },
+    legend: { orientation: "h", yanchor: "bottom", y: 1.02, xanchor: "right", x: 1 },
+  };
+  Plotly.react($("plot"), traces, layout, { responsive: true, toImageButtonOptions: { filename: "polarization_stackbars", format: "png", scale: 3 } });
+  showWords();
+}
+
+function init() {
+  state.option = DATA.options[0];
+  const c = $("topn-toggle");
+  DATA.options.forEach(opt => {
+    const b = document.createElement("button");
+    b.textContent = opt; b.className = opt === state.option ? "active" : "";
+    b.onclick = () => { [...c.children].forEach(x => x.classList.remove("active")); b.classList.add("active"); state.option = opt; redraw(); };
+    c.appendChild(b);
+  });
+  redraw();
+  $("plot").on("plotly_click", ev => { state.period = ev.points[0].pointIndex; showWords(); });
+}
+
+fetch("data.json")
+  .then(r => r.json())
+  .then(json => { DATA = json; init(); })
+  .catch(err => {
+    $("plot").innerHTML = "<p style='color:#c0392b'>Could not load data.json — make sure it sits next to index.html and you're serving this over http(s), not file://.</p>";
+    console.error(err);
+  });
+</script>
+
+<div id="description">
+  <h4>Vocabulary by Political Spectrum</h4>
+  <p>
+    Speeches are pooled by period (five-year bins from 1945) and by the political leaning of the Prime Minister
+    (Left = CL/L, Center = C, Right = CR/R), then tokenized and lemmatized, dropping stopwords and subtitle artifacts.
+    For each period, the top 1000 or 10000 most frequent words of each group are compared.
+  </p>
+  <p>
+    The stacked bar shows the words found only in the top lists of the Left, Center or Right group, and the separate grey bar
+    counts the words shared by all groups present in that period. Click a bar to list the most frequent words behind it.
+  </p>
+</div>
+
+</body>
+</html>
